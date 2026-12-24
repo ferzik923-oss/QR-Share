@@ -1,0 +1,166 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;user-select:none}
+body{font:15px "Segoe UI Variable","Segoe UI",sans-serif;color:#27304a;height:100vh;overflow:hidden;padding:14px 22px;
+background:radial-gradient(circle at 10% 20%,#ffc4dd,transparent 45%),radial-gradient(circle at 90% 10%,#b9d8ff,transparent 45%),radial-gradient(circle at 60% 100%,#c9f5e1,transparent 55%),#e9e4ff}
+header{display:flex;gap:8px;align-items:center;height:44px}h1{flex:1;font-size:19px}
+button,label,.glass{background:#ffffff8c;border:1px solid #fff;border-radius:22px;backdrop-filter:blur(24px);box-shadow:0 10px 30px #5a4a9022,inset 0 1px 0 #fff}
+button,label{font:inherit;color:inherit;padding:9px 16px;cursor:pointer;transition:.15s;text-align:center}
+button:hover,label:hover{background:#ffffffd9;transform:translateY(-2px)}
+section{display:none;height:490px;padding-top:10px}section.on{display:flex;flex-direction:column;align-items:center;gap:12px}
+#home.on{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+#home button{font-size:17px}#home b{display:block;font-size:52px;font-weight:400}
+.row{display:flex;gap:10px;align-items:center}
+.grid{display:grid;gap:5px}.grid button{padding:0;border-radius:11px;height:42px;box-shadow:none}
+#list{height:400px;overflow:auto;padding:8px;width:420px}#list div{display:flex;gap:8px;padding:8px;word-break:break-all}#list span{flex:1}
+textarea{width:100%;height:100%;padding:18px;font:inherit;outline:0;resize:none;user-select:text}
+.big{font-size:56px;font-weight:300}canvas{border-radius:22px}
+
+body{color:#fff;background:#04043a;--a:#1d3bff;--b:#b48cff;position:relative}
+body[data-t=graphite]{background:#0b0c0e;--a:#59636d;--b:#cfd5da}
+body[data-t=nature]{background:linear-gradient(#5f93c4,#b9d6e8 45%,#4d7a2c 62%,#17321f);--a:#8fbf4d;--b:#fff}
+body::before,body::after{content:"";position:fixed;z-index:-1;width:620px;height:430px;border-radius:42% 58% 63% 37%/45% 40% 60% 55%;
+background:linear-gradient(140deg,#0000 15%,var(--a) 60%,var(--b));filter:blur(6px);animation:flow 14s ease-in-out infinite alternate}
+body::before{left:-190px;top:-170px}body::after{right:-230px;bottom:-190px;animation-delay:-7s}
+body.wall{background:center/cover}body.wall::before,body.wall::after{display:none}
+@keyframes flow{to{transform:rotate(25deg) translate(50px,30px);border-radius:60% 40% 35% 65%/55% 60% 40% 45%}}
+button,label,.glass{color:#fff;background:linear-gradient(165deg,#ffffff26,#ffffff08 50%,#ffffff20);border:1px solid #ffffff26;border-radius:30px;
+backdrop-filter:blur(16px) saturate(180%);box-shadow:inset 1px 1px 1px #ffffffb0,inset -1px -1px 1px #ffffff66,inset 0 -14px 24px #ffffff17,0 12px 30px #0005}
+button:hover,label:hover{background:#ffffff38}
+#home.on{grid-template-columns:repeat(5,1fr);grid-auto-rows:112px;gap:14px;align-content:center}
+svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#home svg{width:36px;height:36px;display:block;margin:0 auto 10px}
+nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:50px}
+nav button{width:112px;padding:6px;font-size:12px;border:0;box-shadow:none;background:none;backdrop-filter:none}
+nav svg{display:block;margin:0 auto 2px;width:24px;height:24px}nav button.on{background:#0006}
+textarea,input[type=text]{color:#fff}::placeholder{color:#fffa}input[type=text]{font:inherit;padding:14px 20px;width:440px;outline:0}
+</style>
+<header class="pywebview-drag-region"><button id="back" onclick="go('home')">‹</button><h1 class="pywebview-drag-region">QR Share</h1>
+<button onclick="pywebview.api.minimize()">—</button><button onclick="pywebview.api.close()">✕</button></header>
+<section id="home" class="on"></section>
+<section id="files"><div class="row" style="align-items:stretch">
+<div><div id="list" class="glass"></div></div>
+<div class="glass" style="padding:16px;text-align:center;width:270px"><img id="qr" width="220" height="220" alt="QR не загрузился" style="border-radius:16px;background:#fff;color:#000"><p style="margin-top:12px"><b>Отсканируйте QR телефоном</b><br>чтобы скачать файлы или отправить их на ПК</p></div></div>
+<div class="row"><label>➕ Файлы<input type="file" multiple hidden onchange="send(this.files)"></label>
+<label>📁 Папка<input type="file" webkitdirectory hidden onchange="send(this.files)"></label>
+<button onclick="pywebview.api.clear().then(show)">🧹 Очистить</button><button onclick="pywebview.api.inbox()">📥 Принятые</button></div></section>
+<section id="calc"><div class="glass big" id="out" style="width:300px;padding:8px 18px;text-align:right;overflow:hidden">0</div><div class="grid" id="keys" style="grid-template-columns:repeat(4,70px)"></div></section>
+<section id="mines"><div class="row"><span id="msg"></span><button onclick="newMines()">↻ Заново</button></div><div class="grid" id="field" style="grid-template-columns:repeat(9,42px)"></div></section>
+<section id="snake"><div id="score"></div><canvas id="cv" width="400" height="400" class="glass"></canvas></section>
+<section id="notes"><textarea id="note" class="glass" placeholder="Пишите здесь, всё сохраняется само" oninput="pywebview.api.save(value)"></textarea></section>
+<section id="timer"><div class="big" id="clock">00:00</div><div class="row"><button onclick="start(5)">☕ 5 мин</button><button onclick="start(25)">🍅 25 мин</button><button onclick="start(0)">Стоп</button></div></section>
+<section id="pass"><div class="glass" id="pw" style="padding:20px;font:24px Consolas;user-select:text">••••••••</div><div class="row"><button onclick="gen()">🎲 Создать</button><button onclick="navigator.clipboard.writeText(pw.textContent)">📋 Копировать</button></div></section>
+<section id="music"><div class="grid" id="sites" style="grid-template-columns:repeat(3,200px);gap:12px"></div>
+<div class="glass" style="width:624px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div id="song">Свой плеер: выберите музыку с компьютера</div><audio id="au" controls style="width:100%" onended="track(1)"></audio>
+<div class="row"><button onclick="track(-1)">⏮</button><label>🎵 Выбрать<input type="file" accept="audio/*" multiple hidden onchange="pick(this.files)"></label><button onclick="track(1)">⏭</button><button onclick="mix()">🔀</button></div></div></section>
+<section id="dice"><div class="big" id="roll" style="font-size:110px">🎲</div><div class="row"><button onclick="$('roll').textContent=1+Math.random()*6|0">🎲 Кубик</button><button onclick="$('roll').textContent=Math.random()<.5?'Орёл':'Решка'">🪙 Монетка</button></div></section>
+<section id="todo"><input type="text" id="task" class="glass" placeholder="Новое дело и Enter" onkeydown="if(event.key=='Enter')addTask()"><div id="tasks" class="glass" style="width:440px;height:380px;overflow:auto;padding:12px"></div></section>
+<section id="conv"><select id="unit" class="glass" style="padding:14px;color:#000;width:300px" onchange="convert()"></select><input type="text" id="num" class="glass" placeholder="Число" oninput="convert()"><div class="big" id="res">—</div></section>
+<section id="memo"><div id="mm"></div><div class="grid" id="cards" style="grid-template-columns:repeat(4,90px)"></div><button onclick="newMemo()">↻ Заново</button></section>
+<section id="g2048"><div id="pts"></div><div class="grid" id="board" style="grid-template-columns:repeat(4,90px)"></div><button onclick="new2048()">↻ Заново</button></section>
+<section id="xo"><div id="xmsg"></div><div class="grid" id="ttt" style="grid-template-columns:repeat(3,110px)"></div><button onclick="newXO()">↻ Заново</button></section>
+<section id="paint"><canvas id="pad" width="700" height="410" class="glass" style="touch-action:none"></canvas><div class="row"><input type="color" id="color" value="#8fd3ff"><button onclick="pg.clearRect(0,0,700,410)">Стереть</button><button onclick="pad.toBlob(b=>send([new File([b],'рисунок.png')]))">Отправить на телефон</button></div></section>
+<section id="watch"><div class="big" id="sw">0.0</div><div class="row"><button onclick="swToggle()">Старт / Пауза</button><button onclick="swReset()">Сброс</button></div></section>
+<section id="textqr"><input type="text" id="txt" class="glass" placeholder="Ссылка или текст для телефона" oninput="makeQR()"><img id="tq" width="300" style="border-radius:30px" hidden></section>
+<section id="theme"><div class="row"><button onclick="theme('blue')">Синее стекло</button><button onclick="theme('graphite')">Графит</button><button onclick="theme('nature')">Природа</button></div><label>Свои обои<input type="file" accept="image/*" hidden onchange="wall(this.files[0])"></label></section>
+<script>
+const $=id=>document.getElementById(id);
+function add(box,text,fn){const b=document.createElement('button');b.innerHTML=text;b.onclick=fn;box.append(b);return b}
+function go(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.id==id));back.style.visibility=id=='home'?'hidden':'';clearInterval(loop);if(id=='snake')newSnake();if(id=='files')refresh()}
+const I={home:'M4 11 12 4l8 7v9h-5v-6H9v6H4Z',files:'M8 20V5M4 9l4-4 4 4M16 4v15m-4-4 4 4 4-4',calc:'M6 3h12v18H6zM9 7h6M9 12h.1M15 12h.1M9 17h.1M15 17h.1',
+mines:'M12 7a7 7 0 1 0 .1 0M12 7V3M5 7l2 2M19 7l-2 2',snake:'M4 18h6a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h9M19 6h.1',g2048:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+xo:'M4 4l7 7M11 4l-7 7M17 13a4 4 0 1 0 .1 0',paint:'M4 20c4 0 5-2 5-5l10-11 2 2-11 10c-3 0-4 2-6 4',notes:'M6 3h9l4 4v14H6zM9 11h7M9 15h7',
+timer:'M12 6a8 8 0 1 0 .1 0M12 10v4l3 2M10 3h4',watch:'M12 4a8 8 0 1 0 .1 0M12 8v4h4',pass:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+music:'M9 18V6l11-2v12M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0M20 16a3 2 0 1 1-6 0 3 2 0 1 1 6 0',dice:'M5 4h14v16H5zM9 8h.1M15 16h.1M12 12h.1',todo:'M4 7l2 2 3-4M4 17l2 2 3-4M13 7h7M13 17h7',conv:'M4 8h15l-4-4M20 16H5l4 4',memo:'M4 4h10v14H4zM10 20h10V8h-3',shot:'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3 3 0 1 0 .1 0',textqr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM20 20v-4M16 20h.1',theme:'M12 3a9 9 0 1 0 0 18V3'};
+const icon=k=>`<svg viewBox="0 0 24 24"><path d="${I[k]}"/></svg>`;
+[['files','Обмен'],['music','Музыка'],['dice','Кубик'],['calc','Калькулятор'],['mines','Сапёр'],['snake','Змейка'],['g2048','2048'],['xo','Крестики'],['paint','Рисовалка'],['notes','Заметки'],['timer','Таймер'],['watch','Секундомер'],['pass','Пароли'],['textqr','Текст → QR'],['shot','Снимок экрана'],['todo','Дела'],['conv','Конвертер'],['memo','Память']]
+.forEach(([id,n])=>add($('home'),icon(id)+n,()=>id=='shot'?pywebview.api.shot().then(()=>go('files')):go(id)));
+const nav=document.createElement('nav');nav.className='glass';document.body.append(nav);
+[['home','Главная'],['files','Обмен'],['music','Музыка'],['paint','Рисовать'],['notes','Заметки'],['theme','Стиль']].forEach(([id,n])=>add(nav,icon(id)+n,()=>go(id)).dataset.id=id);
+
+function show(files){$('list').textContent=files.length?'':'📥 Перетащите файлы в окно';for(const [id,name] of files){const d=document.createElement('div'),s=document.createElement('span');s.textContent=name;d.append(s);add(d,'✕',()=>pywebview.api.remove(id).then(show));$('list').append(d)}}
+const refresh=()=>pywebview.api.files().then(show);
+async function send(list){go('files');for(const f of [...list]){$('list').textContent='Добавляю '+f.name+'…';await fetch(location.pathname+'/add/'+encodeURIComponent(f.name),{method:'POST',body:f})}refresh()}
+ondragover=e=>e.preventDefault();ondrop=e=>{e.preventDefault();send(e.dataTransfer.files)};
+
+let ex='';
+for(const k of 'C ( ) / 7 8 9 * 4 5 6 - 1 2 3 + 0 . ⌫ ='.split(' '))add($('keys'),k,()=>{
+if(k=='C')ex='';else if(k=='⌫')ex=ex.slice(0,-1);else if(k=='='){try{const r=Function('return '+ex)();ex=Number.isFinite(r)?String(+r.toFixed(10)):''}catch{ex=''}}else ex+=k;
+$('out').textContent=ex||'0'}).style.height='56px';
+
+let cells,over,first;
+function newMines(){over=false;first=true;$('msg').textContent='💣 10 · правый клик ставит 🚩';$('field').textContent='';cells=[];
+for(let i=0;i<81;i++){const b=add($('field'),'',()=>open(i));b.oncontextmenu=e=>{e.preventDefault();if(!b.done&&!over)b.textContent=b.textContent?'':'🚩'};cells.push(b)}}
+const near=i=>cells.map((_,j)=>j).filter(j=>j!=i&&Math.abs(j%9-i%9)<2&&Math.abs((j/9|0)-(i/9|0))<2);
+function open(i){const c=cells[i];if(over||c.done||c.textContent=='🚩')return;
+if(first){first=false;let n=10;while(n){const j=Math.random()*81|0;if(j!=i&&!cells[j].mine){cells[j].mine=true;n--}}}
+if(c.mine){over=true;cells.forEach(x=>x.mine&&(x.textContent='💣'));$('msg').textContent='Бум! 💥';return}
+c.done=true;c.style.background='#ffffff66';const n=near(i).filter(j=>cells[j].mine).length;c.textContent=n||'';if(!n)near(i).forEach(open);
+if(cells.filter(x=>x.done).length==71){over=true;$('msg').textContent='Победа! 🎉'}}
+newMines();
+
+let loop,dir,next,body,food;
+function newSnake(){body=[[5,10],[4,10]];dir=next=[1,0];food=[14,10];clearInterval(loop);loop=setInterval(step,130);step()}
+function step(){dir=next;const h=[body[0][0]+dir[0],body[0][1]+dir[1]],hit=p=>body.some(b=>b[0]==p[0]&&b[1]==p[1]);
+if(h.some(v=>v<0||v>19)||hit(h)){clearInterval(loop);$('score').textContent+=' · конец, пробел — заново';return}
+body.unshift(h);if(h+''==food+''){do food=[Math.random()*20|0,Math.random()*20|0];while(hit(food))}else body.pop();
+const g=cv.getContext('2d');g.clearRect(0,0,400,400);const dot=(p,c)=>{g.fillStyle=c;g.beginPath();g.roundRect(p[0]*20+1,p[1]*20+1,18,18,7);g.fill()};
+body.forEach(p=>dot(p,'#7b6cf6'));dot(food,'#ff6f9c');$('score').textContent='Очки: '+(body.length-2)+' · стрелки'}
+onkeydown=e=>{if(!$('snake').classList.contains('on'))return;const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+if(d){e.preventDefault();if(d[0]!=-dir[0]||d[1]!=-dir[1])next=d}if(e.key==' '){e.preventDefault();newSnake()}};
+
+let tick;
+function start(min){clearInterval(tick);const end=Date.now()+min*60000;const draw=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));$('clock').textContent=String(s/60|0).padStart(2,0)+':'+String(s%60).padStart(2,0);if(!s){clearInterval(tick);if(min){$('clock').textContent='Готово! 🔔';go('timer')}}};tick=setInterval(draw,500);draw()}
+function gen(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';$('pw').textContent=[...crypto.getRandomValues(new Uint32Array(16))].map(n=>a[n%a.length]).join('')}
+let g,score;
+function new2048(){g=Array(16).fill(0);score=0;spawn();spawn();paint2048()}
+function spawn(){const e=g.map((v,i)=>v?-1:i).filter(i=>i>=0);if(e.length)g[e[Math.random()*e.length|0]]=Math.random()<.9?2:4}
+function paint2048(){$('board').innerHTML=g.map(v=>`<div class="glass" style="height:90px;display:grid;place-items:center;font-size:26px;border-radius:22px">${v||''}</div>`).join('');$('pts').textContent='Очки: '+score+' · стрелки'}
+addEventListener('keydown',e=>{const k=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);if(k<0||!$('g2048').classList.contains('on'))return;e.preventDefault();let moved=false;
+for(let n=0;n<4;n++){const ix=[0,1,2,3].map(m=>k<2?n*4+m:m*4+n);if(k%2)ix.reverse();const v=ix.map(i=>g[i]).filter(Boolean);
+for(let i=0;i<v.length-1;i++)if(v[i]==v[i+1]){v[i]*=2;score+=v[i];v.splice(i+1,1)}ix.forEach((i,m)=>{if(g[i]!=(v[m]||0))moved=true;g[i]=v[m]||0})}
+if(moved){spawn();paint2048()}});new2048();
+let xs,done;const W3=['012','345','678','036','147','258','048','246'];
+const win=p=>W3.some(l=>[...l].every(i=>xs[i].textContent==p));
+function newXO(){done=false;$('xmsg').textContent='Вы играете за ✕';$('ttt').textContent='';xs=[];for(let i=0;i<9;i++){const b=add($('ttt'),'',()=>move(i));b.style.cssText='height:110px;font-size:44px';xs.push(b)}}
+function end(t){done=true;$('xmsg').textContent=t}
+function move(i){if(done||xs[i].textContent)return;xs[i].textContent='✕';if(win('✕'))return end('Победа! 🎉');
+const free=xs.map((_,j)=>j).filter(j=>!xs[j].textContent);if(!free.length)return end('Ничья');
+const find=p=>free.find(j=>{xs[j].textContent=p;const w=win(p);xs[j].textContent='';return w});
+const j=find('◯')??find('✕')??(free.includes(4)?4:free[Math.random()*free.length|0]);xs[j].textContent='◯';if(win('◯'))end('Компьютер выиграл')}
+newXO();
+const pg=pad.getContext('2d');pg.lineWidth=6;pg.lineCap='round';
+pad.onpointerdown=e=>{pg.beginPath();pg.moveTo(e.offsetX,e.offsetY);pad.setPointerCapture(e.pointerId)};
+pad.onpointermove=e=>{if(!e.buttons)return;pg.strokeStyle=color.value;pg.lineTo(e.offsetX,e.offsetY);pg.stroke()};
+let sum=0,from=0,swt;const swShow=()=>$('sw').textContent=((sum+(from?Date.now()-from:0))/1000).toFixed(1);
+function swToggle(){if(from){sum+=Date.now()-from;from=0;clearInterval(swt)}else{from=Date.now();swt=setInterval(swShow,100)}swShow()}
+function swReset(){clearInterval(swt);sum=from=0;swShow()}
+function makeQR(){const t=txt.value;tq.hidden=true;if(t)pywebview.api.qr(t).then(q=>{tq.src=q;tq.hidden=false}).catch(()=>{})}
+function theme(t){document.body.className='';document.body.style.backgroundImage='';document.body.dataset.t=t;pywebview.api.put('style',t)}
+function apply(v){if(!v)return;if(v.startsWith('data:')){document.body.className='wall';document.body.style.backgroundImage=`url(${v})`}else document.body.dataset.t=v}
+async function wall(f){if(!f)return;const m=await createImageBitmap(f),k=Math.min(1,1280/m.width),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;
+c.getContext('2d').drawImage(m,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.85);apply(d);pywebview.api.put('style',d)}
+[['sc','SoundCloud'],['sp','Spotify'],['yt','YouTube Music'],['dz','Deezer'],['do','Dotify'],['li','Liner']].forEach(([k,n])=>add($('sites'),n,()=>pywebview.api.site(k)).style.height='64px');
+let list_=[],cur=0;
+function pick(f){list_=[...f];cur=0;track(0)}
+function track(step){if(!list_.length)return;cur=(cur+step+list_.length)%list_.length;URL.revokeObjectURL(au.src);au.src=URL.createObjectURL(list_[cur]);$('song').textContent=list_[cur].name;au.play()}
+function mix(){list_.sort(()=>Math.random()-.5);cur=0;track(0)}
+let todo=[];
+function drawTasks(){$('tasks').textContent=todo.length?'':'Пока пусто';todo.forEach((t,i)=>{const d=document.createElement('div');d.className='row';d.style.margin='6px';
+const s=document.createElement('span');s.textContent=t.text;s.style.cssText='flex:1;cursor:pointer;word-break:break-word'+(t.done?';text-decoration:line-through;opacity:.5':'');s.onclick=()=>{t.done=!t.done;saveTasks()};
+d.append(s);add(d,'✕',()=>{todo.splice(i,1);saveTasks()});$('tasks').append(d)})}
+function saveTasks(){drawTasks();pywebview.api.put('todo',JSON.stringify(todo))}
+function addTask(){const text=task.value.trim();if(text){todo.push({text});task.value='';saveTasks()}}
+drawTasks();
+const U=[['Километры → мили',v=>v*.621371],['Мили → километры',v=>v*1.609344],['Килограммы → фунты',v=>v*2.204623],['Дюймы → сантиметры',v=>v*2.54],['°C → °F',v=>v*9/5+32],['°F → °C',v=>(v-32)*5/9],['ГБ → МБ',v=>v*1024]];
+U.forEach((u,i)=>$('unit').add(new Option(u[0],i)));
+function convert(){const t=num.value.replace(',','.'),v=Number(t);$('res').textContent=t.trim()&&Number.isFinite(v)?+U[unit.value][1](v).toFixed(4):'—'}
+let opened,moves;
+function newMemo(){opened=[];moves=0;$('cards').textContent='';$('mm').textContent='Найдите пары';
+[...'🍓🍋🍇🥝🍒🍑🍍🥥🍓🍋🍇🥝🍒🍑🍍🥥'].sort(()=>Math.random()-.5).forEach(v=>{const b=add($('cards'),'',()=>{if(b.textContent||opened.length==2)return;b.textContent=v;opened.push(b);if(opened.length<2)return;moves++;
+const [x,y]=opened,same=x.textContent==y.textContent;setTimeout(()=>{if(!same)x.textContent=y.textContent='';opened=[];const all=[...$('cards').children].every(c=>c.textContent);$('mm').textContent=(all?'Победа! ':'')+'Ходов: '+moves},same?0:700)});b.style.cssText='height:90px;font-size:36px'})}
+newMemo();
+go('home');
+$('qr').src=location.pathname+'/qr';
+addEventListener('pywebviewready',()=>{go('files');pywebview.api.load().then(t=>note.value=t);pywebview.api.get('style').then(apply);pywebview.api.get('todo').then(t=>{if(t){todo=JSON.parse(t);drawTasks()}})});
+</script>
